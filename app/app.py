@@ -7,7 +7,7 @@ Sends telemetry (requests, exceptions, traces) to Azure Application Insights.
 Endpoints:
   GET /health        — health check
   GET /orders        — normal request with INFO logs
-  GET /crash         — raises an exception (generates AppExceptions entries)
+  GET /crash         — raises an exception (generates 'exceptions' entries)
   GET /slow          — simulates latency (2-5s)
   GET /load          — generates a burst of logs + errors in one call
   GET /status        — shows current app state
@@ -41,7 +41,7 @@ if connection_string:
         sampler=ProbabilitySampler(rate=1.0),
     )
 
-    # Custom log handler — populates AppTraces + AppExceptions tables
+    # Custom log handler — populates AppTraces (traces) and exceptions tables
     azure_handler = AzureLogHandler(connection_string=connection_string)
     azure_handler.setLevel(logging.DEBUG)
     logging.getLogger().addHandler(azure_handler)
@@ -139,7 +139,7 @@ def load():
         "message": "load burst generated",
         "info_logs": 5,
         "error_logs": errors_generated,
-        "note": "Check AppExceptions and AppTraces in Log Analytics",
+        "note": "Check the 'exceptions' and 'traces' tables in Log Analytics",
     })
 
 
