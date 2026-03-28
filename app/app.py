@@ -1,3 +1,4 @@
+
 """
 OpsFabric Azure Demo App
 
@@ -80,19 +81,41 @@ def orders():
     })
 
 
+def simulate_db_connection(max_retries=3, delay=2, failure_rate=0.8):
+    """
+    Simulates an attempt to connect to a database, with retries.
+    """
+    for attempt in range(max_retries):
+        logger.info(f"Attempting to connect to the database (attempt {attempt + 1}/{max_retries})...")
+        if random.random() < failure_rate:
+            logger.warning(f"Connection attempt {attempt + 1} failed. Retrying in {delay}s...")
+            time.sleep(delay)
+        else:
+            logger.info("Database connection successful!")
+            return True  # Connection succeeded
+
+    logger.error("All database connection attempts failed.")
+    return False # Connection failed after all retries
+
+
 @app.route("/crash")
 def crash():
     _counters["requests"] += 1
-    _counters["errors"] += 1
-    logger.error("Crash endpoint triggered — simulating application error")
-    try:
-        raise ValueError("Database connection failed: timeout after 30s connecting to orders-db.internal")
-    except ValueError:
-        logger.exception(
-            "Unhandled exception in /crash",
-            extra={"custom_dimensions": {"endpoint": "/crash", "severity": "critical"}},
-        )
-        return jsonify({"error": "Internal server error", "detail": "Database connection failed"}), 500
+
+    if simulate_db_connection():
+        # Simulate that sometimes the connection recovers after retries
+        return jsonify({"message": "Database connection recovered after retries."}), 200
+    else:
+        _counters["errors"] += 1
+        logger.error("Crash endpoint triggered — simulating application error after retries")
+        try:
+            raise ValueError("Database connection failed: timeout after multiple retries connecting to orders-db.internal")
+        except ValueError:
+            logger.exception(
+                "Unhandled exception in /crash after retries",
+                extra={"custom_dimensions": {"endpoint": "/crash", "severity": "critical", "retries": 3}},
+            )
+            return jsonify({"error": "Internal server error", "detail": "Database connection failed after retries"}), 500
 
 
 @app.route("/slow")
