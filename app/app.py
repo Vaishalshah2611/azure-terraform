@@ -1,3 +1,4 @@
+
 """
 OpsFabric Azure Demo App
 
@@ -7,7 +8,6 @@ Sends telemetry (requests, exceptions, traces) to Azure Application Insights.
 Endpoints:
   GET /health        — health check
   GET /orders        — normal request with INFO logs
-  GET /crash         — raises an exception (generates AppExceptions entries)
   GET /slow          — simulates latency (2-5s)
   GET /load          — generates a burst of logs + errors in one call
   GET /status        — shows current app state
@@ -80,21 +80,6 @@ def orders():
     })
 
 
-@app.route("/crash")
-def crash():
-    _counters["requests"] += 1
-    _counters["errors"] += 1
-    logger.error("Crash endpoint triggered — simulating application error")
-    try:
-        raise ValueError("Database connection failed: timeout after 30s connecting to orders-db.internal")
-    except ValueError:
-        logger.exception(
-            "Unhandled exception in /crash",
-            extra={"custom_dimensions": {"endpoint": "/crash", "severity": "critical"}},
-        )
-        return jsonify({"error": "Internal server error", "detail": "Database connection failed"}), 500
-
-
 @app.route("/slow")
 def slow():
     _counters["requests"] += 1
@@ -149,7 +134,7 @@ def status():
         "service": "demoapp",
         "counters": _counters,
         "appinsights_connected": bool(connection_string),
-        "endpoints": ["/health", "/orders", "/crash", "/slow", "/load", "/status"],
+        "endpoints": ["/health", "/orders", "/slow", "/load", "/status"],
     })
 
 
