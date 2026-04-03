@@ -113,34 +113,16 @@ def load():
     """
     Generates a burst of log entries — useful for triggering the exception alert rule.
     Fires 5 INFO logs + 5 ERROR logs in a single request.
+    
+    NOTE: This endpoint is disabled to prevent accidental exception spikes.
     """
     _counters["requests"] += 1
-    logger.info("Load test started — generating log burst")
-
-    for i in range(5):
-        logger.info(
-            f"Load test INFO {i + 1}/5 — normal processing",
-            extra={"custom_dimensions": {"endpoint": "/load", "iteration": i + 1}},
-        )
-
-    errors_generated = 0
-    for i in range(5):
-        _counters["errors"] += 1
-        errors_generated += 1
-        try:
-            raise RuntimeError(f"Load test simulated error {i + 1}/5 — service unavailable")
-        except RuntimeError:
-            logger.exception(
-                f"Load test ERROR {i + 1}/5",
-                extra={"custom_dimensions": {"endpoint": "/load", "error_iteration": i + 1}},
-            )
-
+    logger.warning("Request to disabled '/load' endpoint. No load will be generated.")
+    
     return jsonify({
-        "message": "load burst generated",
-        "info_logs": 5,
-        "error_logs": errors_generated,
-        "note": "Check AppExceptions and AppTraces in Log Analytics",
-    })
+        "error": "Forbidden",
+        "message": "This endpoint is disabled and cannot be used."
+    }), 403
 
 
 @app.route("/status")
